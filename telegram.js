@@ -164,7 +164,7 @@
     if (!element) return '';
 
     const explicit = element.getAttribute?.('data-uas-telegram-url');
-    if (isTelegramMediaUrl(explicit)) return explicit;
+    // Prefer the live source on virtualized message nodes.
 
     const tag = String(element.tagName || '').toLowerCase();
     const candidates = [];
@@ -190,6 +190,7 @@
       element.querySelector?.('img')?.src,
     );
 
+    candidates.push(explicit);
     for (const candidate of candidates) {
       if (isTelegramMediaUrl(candidate)) return candidate;
     }
@@ -203,6 +204,7 @@
     const tag = String(element?.tagName || '').toLowerCase();
     if (tag === 'audio' || tag === 'audio-element') return 'audio';
     if (tag === 'video' || /\.(?:mp4|webm|mov)(?:[?#]|$)/i.test(url)) return 'video';
+    if(element.matches?.('.media-inner')&&element.querySelector('.icon-play,.message-media-duration,video'))return 'video';
     if (isAlbumItem(element)) {
       const album = element.closest('.album-item');
       if (album?.querySelector('.icon-play, .message-media-duration')) return 'video';
@@ -216,6 +218,7 @@
   function isLikelyMediaElement(element) {
     if (!element) return false;
     const tag = String(element.tagName || '').toLowerCase();
+    if(element.closest?.('.ReactionStaticEmoji,.quick-reaction,.Reactions,.reaction,.sticker,.Avatar,.avatar,.custom-emoji') || element.matches?.('.sticker-media,.thumb,.avatar-media,.emoji,.nojs-video'))return false;
     if (tag === 'video' || tag === 'audio' || tag === 'audio-element') return true;
 
     if (tag === 'img') {
@@ -224,9 +227,11 @@
       if (/avatar|emoji|sticker|reaction|custom-emoji/i.test(cls + ' ' + parentCls)) return false;
       const r = element.getBoundingClientRect?.();
       if (r && r.width > 0 && r.height > 0 && r.width < 48 && r.height < 48) return false;
-      return /full-media|media-photo/i.test(cls) || !!element.closest?.('.media-inner, .media-viewer-whole, #MediaViewer, #StoryViewer, #stories-viewer');
+      return (element.matches('img.media')&&!!element.closest('.Message, .message-list-item')) || /full-media|media-photo/i.test(cls) || !!element.closest?.('.media-inner, .media-viewer-whole, #MediaViewer, #StoryViewer, #stories-viewer');
     }
 
+    if (element.matches?.('.media-inner.interactive') && element.closest('.Message, .message-list-item') &&
+        element.querySelector('canvas.thumbnail') && getTelegramMessageId(element)) return true;
     if (element.matches?.('.media-inner') && isAlbumItem(element)) return true;
     return false;
   }
@@ -370,7 +375,10 @@
 
     if (!candidates.length) return null;
     const type = preferredKind === 'video' ? 'VIDEO' : preferredKind === 'audio' ? 'AUDIO' : 'IMG';
-    return candidates.find(el => el.tagName === type) || candidates.sort((a, b) => {
+    const full=candidates.find(el=>el.tagName===type&&el.classList.contains('full-media'));
+    if(full)return full;
+    return candidates.sort((a, b) => {
+      if((a.tagName===type)!==(b.tagName===type))return a.tagName===type?-1:1;
       const ar = a.getBoundingClientRect?.() || { width: 0, height: 0 };
       const br = b.getBoundingClientRect?.() || { width: 0, height: 0 };
       return (br.width * br.height) - (ar.width * ar.height);
@@ -427,7 +435,14 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
     if (!albumElement) {
       try { albumElement = document.querySelector(`[id="album-media-message-${CSS.escape(messageId)}"]`); } catch (_) {}
     }
-    const albumItem = albumElement?.closest?.('.album-item');
+    if(!/^\d+$/.test(messageId))return null;
+    if(!albumElement){
+      const current=item.element?.isConnected ? item.element : null;
+      const root=document.querySelector('[data-message-id="'+messageId+'"]');
+      albumElement=current?.closest('.media-inner') || root?.querySelector('.media-inner.interactive');
+    }
+    if(!albumElement?.isConnected||getTelegramMessageId(albumElement)!==messageId)return null;
+    const albumItem = albumElement.closest('.album-item')||albumElement;
     if (!albumItem) {
       warn('Telegram album item is no longer in DOM', messageId);
       return null;
@@ -455,6 +470,7 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
     setStealth(true);
     try {
       await closeTelegramViewer();
+      if(viewerExists()||!albumElement.isConnected||getTelegramMessageId(albumElement)!==messageId){setStealth(false);return null;}
       try { albumItem.scrollIntoView?.({ block: 'center', inline: 'center', behavior: 'instant' }); } catch (_) {}
 
       try { albumElement.click(); } catch (_) { try { albumItem.click(); } catch (_) {} }
@@ -462,11 +478,12 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
       const preferredKind = item.kind || (item.isVideo ? 'video' : item.isAudio ? 'audio' : 'image');
       const viewerMedia = await waitFor(() => {
         const el = getViewerMediaElement(preferredKind);
-        if (!el) return null;
+        if (!el || (preferredKind==='video'&&el.tagName!=='VIDEO'))return null;
         const url = getElementUrl(el);
         if (!isBlobUrl(url) && !isHttpUrl(url)) return null;
         if (el.tagName === 'IMG') {
-          if (el.naturalWidth && el.naturalHeight && (el.naturalWidth < 96 || el.naturalHeight < 96)) return null;
+          if (!el.complete || !el.naturalWidth || !el.naturalHeight || el.matches('.thumb,.thumbnail'))return null;
+          if (!el.classList.contains('full-media') && (el.naturalWidth < 96 || el.naturalHeight < 96))return null;
           if (!el.classList.contains('full-media') && !el.src.startsWith('blob:')) return null;
         }
         if (el.tagName === 'VIDEO' && !el.currentSrc) return null;
@@ -474,6 +491,7 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
       }, 12000, 100);
 
       if (!viewerMedia) {
+        await closeTelegramViewer();
         setStealth(false);
         return null;
       }
@@ -552,7 +570,7 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
         kind
       );
 
-      if (!result?.ok && /^blob:https?:\/\//i.test(workingItem.url)) {
+      if (result?.tooLarge && /^blob:https?:\/\//i.test(workingItem.url)) {
         try {
           const a = document.createElement('a');
           a.href = workingItem.url;
@@ -610,7 +628,10 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
 
     push('.bubble audio-element, .bubble audio, .message audio-element, .message audio, .Message audio');
 
+    // WebA presents pending media as a canvas, including multi-image albums.
+    push('.Message .media-inner.interactive:has(canvas.thumbnail), .message-list-item .media-inner.interactive:has(canvas.thumbnail)');
     // WebA / WebZ
+    push('.message-list-item img.media, .Message img.media, .Message video, .message-list-item video');
     push('.message-list-item .media-inner img, .message-list-item .media-inner video');
     push('.Message .media-inner img, .Message .media-inner video');
     push('.media-inner img, .media-inner video');
@@ -625,7 +646,7 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
     push('.attachment-media img, .attachment-media video');
     push('.media-container img, .media-container video');
 
-    return elements;
+    return new Set(elements);
   }
 
   function collectMedia() {
@@ -634,8 +655,11 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
       if (!isLikelyMediaElement(element)) continue;
 
       const messageId = getTelegramMessageId(element);
-      const url = getElementUrl(element);
-      const synthetic = isAlbumItem(element) && !url;
+      const tile=element.matches('.media-inner');
+      if(tile && element.querySelector('img.full-media[src],video[src],video source[src]') &&
+         [...element.querySelectorAll('img.full-media, video')].some(e=>isTelegramMediaUrl(getElementUrl(e))))continue;
+      const url = tile?'':getElementUrl(element);
+      const synthetic = (tile||isAlbumItem(element)) && !url;
       const normalizedUrl = synthetic && messageId ? getAlbumSyntheticUrl(messageId) : url;
       if (!isTelegramMediaUrl(normalizedUrl)) continue;
 
@@ -715,11 +739,13 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
 
     const worker = async () => {
       while (true) {
+        if (await common?.beforeNext?.() === false) break;
         const index = cursor++;
         if (index >= queue.length) return;
         const item = telegramItemCache.get(queue[index]?.key) || queue[index];
         if (!item || activeDownloads.has(item.key)) continue;
 
+        common?.onTelegramItemStart?.(item.key);
         const ok = await downloadOne(item, {
           folderName: options.folderName || common?.getFolderName?.() || 'Telegram'
         });
@@ -823,12 +849,13 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
 
   function scan() {
     try {
+      if(stealthDepth)return;
       const items = collectMedia();
-      const signature = items.map(item => item.key).sort().join('|');
-      if (signature !== lastCommonSignature) {
+      const signature = items.map(item => item.key + ':' + item.url).join('|');
+      if (!stealthDepth && signature !== lastCommonSignature) {
         lastCommonSignature = signature;
         const common = getCommon();
-        if (common && typeof common.rescan === 'function') common.rescan();
+        if (common && typeof common.rescan === 'function') common.rescan(items);
       }
       scanDirectViewers();
     } catch (error) {
@@ -845,14 +872,24 @@ async function requestBackgroundTelegramDownload(url, fileName, folderName, key,
 
   injectStyle();
   scan();
-  setInterval(scan, CHECK_INTERVAL);
-
-  const observer = new MutationObserver(scan);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-
-  window.addEventListener('beforeunload', () => {
-    observer.disconnect();
-  }, { once: true });
+  let queued = null;
+  let lastScan = Date.now();
+  function scheduleScan() {
+    if (queued !== null) return;
+    queued = setTimeout(() => {
+      queued = null;
+      lastScan = Date.now();
+      if (chrome.runtime?.id) scan();
+    }, 200);
+  }
+  const observer = new MutationObserver(scheduleScan);
+  observer.observe(document.documentElement, {
+    childList:true, subtree:true, attributes:true, attributeFilter:['src','srcset','data-src','poster']
+  });
+  const timer = setInterval(() => {
+    if (!chrome.runtime?.id) { clearInterval(timer); observer.disconnect(); return; }
+    if (!document.hidden && Date.now() - lastScan >= 2800) scheduleScan();
+  }, CHECK_INTERVAL * 2);
 
   log('Integrated Telegram adapter initialized', location.href);
 })();

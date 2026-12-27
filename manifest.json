@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Universal Art Saver: Batch Downloader",
-  "version": "5.6",
+  "version": "7.0.2",
   "description": "Batch media downloader for Telegram Web (WebK/WebZ), blob/media viewer, ZIP packaging, history, diagnostics, and RU/EN UI",
   "permissions": [
     "downloads",
@@ -24,6 +24,7 @@
     "*://*.pinterest.com/*",
     "https://web.telegram.org/*",
     "https://webk.telegram.org/*",
+    "https://weba.telegram.org/*",
     "https://webz.telegram.org/*",
     "*://*.yande.re/*",
     "*://yande.re/*",
@@ -155,13 +156,17 @@
         "*://cdn.rule34.gg/*",
         "https://web.telegram.org/*",
         "https://webk.telegram.org/*",
+        "https://weba.telegram.org/*",
         "https://webz.telegram.org/*",
         "*://*.yande.re/*",
         "*://yande.re/*",
         "*://*.zerochan.net/*",
         "*://zerochan.net/*",
         "https://poipiku.com/*",
-        "https://*.poipiku.com/*"
+        "https://*.poipiku.com/*",
+        "*://*.vanlett1.net/*",
+        "*://*.artmug.kr/*",
+        "*://*.momon-ga.la/*"
       ],
       "js": [
         "content.js"
@@ -172,6 +177,7 @@
       "matches": [
         "https://web.telegram.org/*",
         "https://webk.telegram.org/*",
+        "https://weba.telegram.org/*",
         "https://webz.telegram.org/*"
       ],
       "js": [
@@ -182,5 +188,9 @@
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "action": {
+    "default_title": "Art Saver · Открыть или включить на этой странице"
+  },
+  "options_page": "center.html"
 }
