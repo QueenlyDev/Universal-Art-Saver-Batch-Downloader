@@ -30,6 +30,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           python tests/browser.py
+          python tests/catalog.py
       - uses: actions/upload-artifact@v6
         with:
           name: extension
@@ -53,5 +54,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release already published. Verifying attached archive."
+            gh release download "$GITHUB_REF_NAME" --pattern '*.zip' --dir existing
+            cmp dist/*.zip existing/*.zip
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag \
             --title "Universal Art Saver ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md

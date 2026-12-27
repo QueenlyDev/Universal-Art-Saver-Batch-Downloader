@@ -1,10 +1,18 @@
-# Universal Art Saver 7.1.0
+# Universal Art Saver 7.1.1
 
 [История изменений](CHANGELOG.md) · [Локальный конвертер](ArtSaver-Convert-7.py)
 
 Расширение для Chromium помогает выбрать изображения, GIF и видео на странице и сохранить их по отдельности или в ZIP. Для выбора откройте галерею сочетанием **Alt+G**.
 
 [Скачать актуальный релиз](https://github.com/QueenlyDev/Universal-Art-Saver-Batch-Downloader/releases/latest)
+
+## Поиск внутри публикаций в 7.1.1
+
+В галерее нажмите **Найти оригиналы внутри публикаций**. Кнопка появляется при обнаружении подходящих ссылок. Отметьте обложки и нажмите **Найти файлы**. Обложки в окне выбора служат для навигации. Скачивание запускается отдельно. Чтобы прервать поиск, нажмите **Стоп**. Найденные файлы останутся в галерее.
+
+Расширение обрабатывает до 60 записей за проход на текущей странице. Запросы идут последовательно в пределах того же источника. При HTTP 429 или 503 поиск останавливается. Локальная очередь может содержать адрес публикации для группировки найденных файлов. При включённом фильтре истории уже скачанные файлы пропускаются.
+
+Поддерживаемые каталоги включают Comichara, Doujinhibiki, E-Hentai, Erokan, EromanIDC, HentaiAnimeAI, Kimootoko, KyaraBetsuNijiero, LoveLiveForever, Moeimg, Nijifan, Nukigazo, Situero и Moeero. На Erocon, Cool18, Femmedoll и Vanlett результат зависит от наличия доступных ссылок и вложений в HTML. Вход и проверки доступа выполняются на самом сайте. Другие поддерживаемые сайты сохраняют привычное поведение галереи.
 
 ## Что изменилось в 7.1
 
@@ -39,7 +47,7 @@
 
 ## English
 
-Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.1.0 adds per-site settings, side-by-side comparison, queue priority, optional task recovery, static DASH support and five themes. It detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
+Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.1.1 adds opt-in multi-post discovery, progress and clearer empty states. Version 7.1.0 adds per-site settings, side-by-side comparison, queue priority, optional task recovery, static DASH support and five themes. It detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
 
 ---
 

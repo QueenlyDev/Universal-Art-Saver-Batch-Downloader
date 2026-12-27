@@ -43,7 +43,7 @@ chrome.action?.onClicked.addListener(async tab=>{
       if(globalThis.__uasOpen){globalThis.__uasOpen();return false;}
       globalThis.__uasUniversal=!globalThis.__uasDisabled71;globalThis.__uasManual71=true;return true;
     }});
-    if(check?.result)await chrome.scripting.executeScript({target,files:["modules/core.js", "modules/publications.js", "content.js"]});
+    if(check?.result)await chrome.scripting.executeScript({target,files:["modules/core.js", "modules/publications.js", "modules/catalog.js", "content.js"]});
   }catch{}
 });
 function safePart6(input,fallback){

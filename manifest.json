@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Universal Art Saver: Batch Downloader",
-  "version": "7.1.0",
+  "version": "7.1.1",
   "description": "Batch media downloader for Telegram Web (WebK/WebZ), blob/media viewer, ZIP packaging, history, diagnostics, and RU/EN UI",
   "permissions": [
     "downloads",
@@ -171,6 +171,7 @@
       "js": [
         "modules/core.js",
         "modules/publications.js",
+        "modules/catalog.js",
         "content.js"
       ],
       "run_at": "document_end"

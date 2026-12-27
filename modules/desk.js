@@ -104,6 +104,6 @@ function versions71(){
     update71=result;display();
   },true),btn('Релизы GitHub',()=>chrome.tabs.create({url:Art71.project+'/releases'})),content);
   display();
-  const news=card('Что нового в 7.1','Пять тем оформления, проверка сайтов и конструктор папок. Сравнение похожих файлов, приоритет очереди, контроль передачи и поддержка статических DASH-потоков.');
+  const news=card('Что нового в 7.1.1','Выбор публикаций по обложкам, поиск файлов внутри записей и прогресс проверки. Обновлена обработка Plurk, Vanlett и Erocon. В пустой галерее появились подсказки.');
   news.append(btn('История изменений',()=>chrome.tabs.create({url:Art71.project+'/blob/main/CHANGELOG.md'})));
 }
