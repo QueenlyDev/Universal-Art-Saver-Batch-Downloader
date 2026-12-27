@@ -83,23 +83,36 @@ with tempfile.TemporaryDirectory(dir=out) as folder, sync_playwright() as pw:
         assert not calls
         before=set(disk.glob('*'))
         p.locator('#'+mode).click()
-        for _ in range(65):
-            p.wait_for_timeout(120)
-            files=[f for f in disk.glob('*') if f not in before and f.is_file() and f.stat().st_size]
-            if files and n!=17:break
-            if n==17 and len(sw.evaluate('()=>self.requested'))>=3:break
-        p.wait_for_timeout(550)
+        # A regular batch also writes a text history. Both downloads can
+        # finish in the same poll, and Chromium uses opaque filenames here.
+        expected_count=1 if n==15 else 3
+        for _ in range(100):
+            status=sw.evaluate("""async()=>[
+                self.requested.length, galleryJobs.size,
+                (await chrome.downloads.search({})).map(d=>d.state)
+            ]""")
+            if status==[n-14,0,['complete']*expected_count]:
+                break
+            p.wait_for_timeout(100)
+        else:
+            raise AssertionError((n,mode,status))
+        files=sorted(set(disk.glob('*'))-before)
         assert sw.evaluate('()=>self.requested')==[f'/download/{j}/original.png' for j in range(15,n+1)]
         if n==17:
-            assert not set(disk.glob('*'))-before
+            assert not files
         else:
-            assert len(files)==1
             if mode=='zip':
+                assert len(files)==1
                 with zipfile.ZipFile(files[0]) as z:
                     assert len(z.namelist())==1
                     data=z.read(z.namelist()[0])
             else:
-                data=files[0].read_bytes()
+                assert len(files)==2
+                payloads=[f.read_bytes() for f in files]
+                data,=[b for b in payloads if b.startswith(b'\x89PNG\r\n\x1a\n')]
+                history,=[b for b in payloads if b.startswith(b'# ')]
+                assert b'KEY | FILENAME | DATE | URL' in history
+                assert b'987654321' not in history
             assert data==base64.b64decode(sample)
         assert sw.evaluate("async()=>!JSON.stringify(await chrome.storage.local.get(null)).includes('987654321')")
     ctx.close()

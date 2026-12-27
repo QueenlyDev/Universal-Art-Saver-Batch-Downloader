@@ -10934,7 +10934,7 @@ article>*{flex:none}
         ['Правило сайта','Site rule'],['Вне области поиска','Outside search area'],['Мелкие изображения','Small images'],
         ['Реклама','Advertising'],['Интерфейс','Interface'],['Служебное изображение','Service image']
       ];
-      const version=chrome.runtime.getManifest?.()?.version||'7.2.4';
+      const version=chrome.runtime.getManifest?.()?.version||'7.2.5';
       const playable=new Map();
       function support(r){
         if(!r.type?.startsWith('video/')&&!r.type?.startsWith('audio/'))return '';
@@ -11414,7 +11414,7 @@ article>*{flex:none}
         const reason=['strict-quality','resolver-failed','download-failed','zip-item-failed','zip-download-failed'].includes(r.error)?r.error:'other';
         errors[reason]=(errors[reason]||0)+1;
       }
-      return {version:'7.2.4',adapter:universal?'universal':siteKey,selected:kind,failed:errors,
+      return {version:'7.2.5',adapter:universal?'universal':siteKey,selected:kind,failed:errors,
         scanned:Math.min(scanned,2500),truncated:scanned>2500||groups.size>180,skipped:Object.fromEntries(skipStats),
         patterns:[...groups].slice(0,180).map(([s,count])=>({...JSON.parse(s),count}))};
     }

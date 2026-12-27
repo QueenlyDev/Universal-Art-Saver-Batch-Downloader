@@ -1,4 +1,4 @@
-# Universal Art Saver 7.2.4
+# Universal Art Saver 7.2.5
 
 [История изменений](CHANGELOG.md) · [Локальный конвертер](ArtSaver-Convert-7.py)
 
@@ -6,9 +6,9 @@
 
 [Скачать актуальный релиз](https://github.com/QueenlyDev/Universal-Art-Saver-Batch-Downloader/releases/latest)
 
-## DeviantArt в 7.2.4
+## DeviantArt в 7.2.5
 
-**Universal Art Saver 7.2.4** — скачивание с DeviantArt.
+**Universal Art Saver 7.2.5** — скачивание с DeviantArt.
 
 - Для открытой работы проверяются доступность скачивания и соответствие ссылки Download идентификатору публикации. Галерея учитывает позднее появление кнопки, разрешение оригинала, объём файла и теги.
 - При отсутствии доступа, исчерпанном лимите или отсутствии ссылки галерея объясняет причину. Превью и файлы из рекомендаций не подставляются вместо оригинала.
@@ -105,7 +105,7 @@
 
 ## English
 
-Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.2.4 supports available DeviantArt Download links, verifies the work ID, and prevents preview substitution. Version 7.2.3 improves individual posts on ART street, Sankaku and Anime-Pictures, including single-tag search on Anime-Pictures. Version 7.2.0 adds 15 source profiles, local favorite searches, page selection and filters by tag and rating. Seven profiles need additional real-world testing. Version 7.1.1 adds opt-in multi-post discovery, progress and clearer empty states. Version 7.1.0 adds per-site settings, side-by-side comparison, queue priority, optional task recovery, static DASH support and five themes. It detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
+Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.2.5 supports available DeviantArt Download links, verifies the work ID, and prevents preview substitution. Version 7.2.3 improves individual posts on ART street, Sankaku and Anime-Pictures, including single-tag search on Anime-Pictures. Version 7.2.0 adds 15 source profiles, local favorite searches, page selection and filters by tag and rating. Seven profiles need additional real-world testing. Version 7.1.1 adds opt-in multi-post discovery, progress and clearer empty states. Version 7.1.0 adds per-site settings, side-by-side comparison, queue priority, optional task recovery, static DASH support and five themes. It detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
 
 ---
 

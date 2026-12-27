@@ -104,6 +104,6 @@ function versions71(){
     update71=result;display();
   },true),btn('Релизы GitHub',()=>chrome.tabs.create({url:Art71.project+'/releases'})),content);
   display();
-  const news=card('Что нового в 7.2.4','Добавлена поддержка разрешённых загрузок DeviantArt. Галерея сообщает, если оригинал недоступен. В разделе «Источники» можно сохранить поиск и открыть один из 15 новых сайтов.');
+  const news=card('Что нового в 7.2.5','Добавлена поддержка разрешённых загрузок DeviantArt. Галерея сообщает, если оригинал недоступен. В разделе «Источники» можно сохранить поиск и открыть один из 15 новых сайтов.');
   news.append(btn('История изменений',()=>chrome.tabs.create({url:Art71.project+'/blob/main/CHANGELOG.md'})));
 }
