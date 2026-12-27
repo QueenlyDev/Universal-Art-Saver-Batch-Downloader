@@ -1,8 +1,28 @@
-# Universal Art Saver 7.0.2
+# Universal Art Saver 7.1.0
 
 [История изменений](CHANGELOG.md) · [Локальный конвертер](ArtSaver-Convert-7.py)
 
 Расширение для Chromium помогает выбрать изображения, GIF и видео на странице и сохранить их по отдельности или в ZIP. Для выбора откройте галерею сочетанием **Alt+G**.
+
+[Скачать актуальный релиз](https://github.com/QueenlyDev/Universal-Art-Saver-Batch-Downloader/releases/latest)
+
+## Что изменилось в 7.1
+
+**Universal Art Saver 7.1.0** — выбор качества, сравнение файлов и восстановление очереди.
+
+- В галерее нажмите «Проверить файлы», затем «Сравнить». Можно оставить один вариант или оба. Сравнение меняет только выбор в галерее.
+- В разделе «Сайты» можно задать качество, высоту видео, фильтры и число одновременных загрузок. Конструктор имён и подпапок показывает пример пути.
+- У ожидающих файлов появились приоритет и перетаскивание. Для активных загрузок отображается объём, при известном размере — прогресс в процентах.
+- При обрыве соединения расширение может продолжить передачу с нужного байта, если сервер поддерживает диапазоны и подтверждает неизменность файла. Возобновление очереди после перезапуска включается отдельно.
+- Добавлена поддержка части статических DASH-потоков и расширена обработка HLS. Поддерживаются открытые записи с доступными сегментами на том же источнике. Прямые эфиры, DRM и зашифрованные потоки не поддерживаются. Лимит сборки потока составляет 100 МиБ.
+- Общая история позволяет отдельно найти точные копии с разных сайтов. Сравнение выполняется локально по SHA-256 для файлов, у которых сохранена контрольная сумма.
+- Пять тем с предпросмотром, настройка скругления, диагностика плееров и проверка обновлений через GitHub. Автоматическая проверка при запуске отключена по умолчанию.
+
+**Установка** — скачайте Universal-Art-Saver-7.1.0.zip из вложений релиза. Распакуйте файлы в папку расширения, сохранив подпапку modules. В chrome://extensions/ включите режим разработчика и загрузите распакованное расширение. Для обновления используйте прежнюю папку и нажмите кнопку перезагрузки расширения, затем обновите вкладки сайтов. Дополнительных разрешений по сравнению с 7.0.2 нет.
+
+## Приватность и восстановление
+
+Общая история и автовосстановление включаются по желанию. История может содержать адреса файлов. Восстановление очереди работает в течение суток для прерванной активной задачи, если открыта та же страница и доступны все оставшиеся файлы. В Telegram продолжение запускается вручную. Для проверки версии расширение запрашивает сведения о последнем релизе на GitHub. Установка обновления выполняется вручную.
 
 ## Что изменилось в 7.0.2
 
@@ -19,7 +39,7 @@
 
 ## English
 
-Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.0.2 detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
+Universal Art Saver lets you select and save images, GIFs and videos as separate files or a ZIP. Version 7.1.0 adds per-site settings, side-by-side comparison, queue priority, optional task recovery, static DASH support and five themes. It detects hosted videos in Truyen-Hentai Shorts, checks direct and nested video sources and uses the poster only for preview. Open a post and press **Alt+G** to view the gallery. To install, extract the archive and load the folder containing manifest.json in developer mode at chrome://extensions/.
 
 ---
 

@@ -33,6 +33,7 @@ const nav=[
  ['Профили','M4 6h4m4 0h8M4 18h8m4 0h4M8 4h4v4H8zM12 16h4v4h-4z'],
  ['Диагностика','M2 12h5l3-8 4 16 3-8h5'],
  ['Настройки','M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0']
+, ['Обновления','M12 3v12m-5-5 5 5 5-5M3 17v4h18v-4']
 ];
 let current=0,config={},tabs=[],jobs=[],history=[],active=[],sites=[],duplicates=[],epoch=0;
 const date=v=>new Date(v).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -118,26 +119,27 @@ function profilesView(){
 function settings(){
   const panel=card('Внешний вид','Параметры применяются к открытым вкладкам расширения.');
   const g=grid(panel);
-  const theme=field(g,'Оформление',config.theme||'site','',[['site','Настройки сайта'],['auto','Системное'],['light','Светлое'],['dark','Тёмное']]);
+  const theme=field(g,'Оформление',config.theme||'site','',[['site','Настройки сайта'],['auto','Системное'],['light','Светлое'],['dark','Тёмное'],...Object.entries(Art71.themes).map(([id,t])=>[id,t[0]])]);
   const accent=field(g,'Акцент',config.accent||'#6647e9','color');
   const opacity=field(g,'Непрозрачность панели, %',config.opacity||100,'number');
   opacity.min=55;opacity.max=100;
   const compact=field(g,'Компактная панель',config.compact,'checkbox'),reduced=field(g,'Отключить переходы',config.reduced,'checkbox'),still=field(g,'Статичные превью GIF',config.still,'checkbox');
-  panel.append(btn('Применить',()=>save({theme:theme.value,accent:accent.value,opacity:Math.max(55,Math.min(100,+opacity.value||100)),compact:compact.checked,reduced:reduced.checked,still:still.checked}),true));
+  const extras=appearance71(panel,g,theme,accent,opacity);
+  panel.append(btn('Применить',()=>save({...extras(),theme:theme.value,accent:accent.value,opacity:Math.max(55,Math.min(100,+opacity.value||100)),compact:compact.checked,reduced:reduced.checked,still:still.checked}),true));
   const backup=card('Резервная копия','Содержит оформление, профили и их назначения. История, ссылки на файлы и снимки страниц в неё не входят.');
   const input=el('input');input.type='file';input.accept='.json';input.hidden=true;
   input.onchange=async()=>{
     try{
       const f=input.files[0];if(!f||f.size>100000)throw Error();
       const v=JSON.parse(await f.text());
-      if(v.format!=='uas-7'||!Array.isArray(v.profiles)||!/^#[\da-f]{6}$/i.test(v.accent)||!['site','auto','dark','light'].includes(v.theme))throw Error();
+      if(v.format!=='uas-7'||!Array.isArray(v.profiles)||!/^#[\da-f]{6}$/i.test(v.accent)||!['site','auto','dark','light',...Object.keys(Art71.themes)].includes(v.theme))throw Error();
       const profiles=v.profiles.map(p=>{
         if(!/^[a-z0-9-]{1,45}$/i.test(p.id)||typeof p.name!=='string'||!modes.some(x=>x[0]===p.mode))throw Error();
         return {id:p.id,name:p.name.slice(0,60),width:+p.width||0,height:+p.height||0,mode:p.mode,orientation:['wide','tall'].includes(p.orientation)?p.orientation:'',sound:p.sound===true};
       });
       const mapping=Object.fromEntries(Object.entries(v.mapping||{}).filter(([h,id])=>/^[\w.-]+$/.test(h)&&typeof id==='string'));
       modal('Импорт настроек');
-      body.append(el('p','Профилей в копии — '+profiles.length+'. Оформление и назначения из копии заменят текущие.'),btn('Импортировать',()=>save({profiles,mapping,theme:v.theme,accent:v.accent,opacity:Math.max(55,Math.min(100,+v.opacity||100)),compact:!!v.compact,reduced:!!v.reduced,still:!!v.still}),true));
+      body.append(el('p','Профилей в копии — '+profiles.length+'. Оформление и назначения из копии заменят текущие.'),btn('Импортировать',()=>save({profiles,mapping,radius:Math.max(0,Math.min(28,v.radius??18)),theme:v.theme,accent:v.accent,opacity:Math.max(55,Math.min(100,+v.opacity||100)),compact:!!v.compact,reduced:!!v.reduced,still:!!v.still}),true));
     }catch{note('Неверный файл настроек')}
     input.value='';
   };
@@ -151,6 +153,9 @@ function draw(){
   [...$('nav').children].forEach((x,i)=>x.classList.toggle('active',i===current));
   const total=history.reduce((n,x)=>n+x.count,0);
   if(current===0){
+    if(update71&&Art71.newer(update71.version,chrome.runtime.getManifest().version)){
+      card('Доступна версия '+update71.version).append(btn('Что нового',()=>{current=9;draw()},true));
+    }
     const cards=el('div','','stats');page.append(cards);
     for(const [label,n] of [['Вкладки',tabs.length],['Выбрано',tabs.reduce((n,t)=>n+t.count,0)],['В истории',total],['Осталось',jobs.reduce((n,j)=>n+j.left.length,0)]]){
       const stat=el('div',label,'stat');stat.append(el('b',n.toLocaleString('ru')));cards.append(stat);
@@ -158,7 +163,7 @@ function draw(){
     galleries(card('Открытые галереи'),4);queue(card('Последние загрузки'),jobs.slice(0,5));
   }
   if(current===1)galleries(card('Открытые вкладки','Выбор файлов и просмотр открываются на исходном сайте.'));
-  if(current===2)queue(card('Партии загрузок','Восстановление выполняется по запросу. Для временных ссылок откройте исходную публикацию. В Telegram откройте нужный чат и загрузите сообщения.'),jobs);
+  if(current===2)queue(card('Партии загрузок','Прерванные загрузки можно продолжить вручную или включить восстановление в настройках. Для временных ссылок откройте исходную публикацию. В Telegram откройте нужный чат и загрузите сообщения.'),jobs);
   if(current===3){
     const c=card('История по сайтам','Файлы из локальной истории расширения. Завершённые партии показаны в разделе «Загрузки».');
     for(const h of history)row(c,h.site,'Сохранено в истории — '+h.count,btn('Файлы',async()=>{
@@ -179,20 +184,38 @@ function draw(){
     c.append(btn(config.shared?'Отключить общую историю':'Включить общую историю',()=>save({shared:!config.shared})));
     for(const t of tabs)row(c,t.host,'Похожих файлов — '+t.duplicates,btn('Показать',()=>go(t,'duplicates')));
     const d=card('Совпадения между сайтами','Сравнение локальных отпечатков. Отбор лучших остаётся за вами.');
+    if(config.shared)d.append(btn('Найти точные копии',async()=>{
+      const groups=new Map();
+      const keys=(await chrome.storage.local.getKeys()).filter(k=>k.startsWith('history_meta_'));
+      for(const key of keys){
+        const site=key.slice('history_meta_'.length);
+        const data=(await chrome.storage.local.get(key))[key]||{};
+        for(const item of Object.values(data)){
+          if(!/^[a-f0-9]{64}$/.test(item?.contentHash||''))continue;
+          if(!groups.has(item.contentHash))groups.set(item.contentHash,new Map());
+          const file=String(item.filename||'Файл').split(/[?#]/)[0].split('/').pop();
+          groups.get(item.contentHash).set(site,file);
+        }
+      }
+      if(!config.shared||current!==4)return;
+      const exact=[...groups.values()].filter(g=>g.size>1);
+      modal('Точные копии между сайтами');
+      body.append(el('p','Найдено групп — '+exact.length+'. Показаны первые 100 групп с совпадающей суммой SHA-256. Файлы сохраняются на диске.'));
+      for(const g of exact.slice(0,100))row(body,[...g.keys()].join(' / '),[...g.values()].join(' / '));
+    }));
     for(const x of duplicates.slice(0,100))row(d,x.join('　/　'),'Похожее изображение');
     if(!duplicates.length)d.append(el('div','Совпадений пока нет','empty'));
   }
-  if(current===5){
-    const c=card('Сайты запуска','На других сайтах нажмите значок Art Saver. Для обучения откройте настройки сайта и укажите примеры в разделе фильтрации.');
-    const f=field(grid(c),'Поиск по '+sites.length+' адресам','','search'),list=el('div');c.append(list);
-    f.oninput=()=>{list.replaceChildren();for(const s of sites.filter(x=>x.includes(f.value.trim().toLowerCase()))){
-      const t=tabs.find(t=>t.host===s||t.host.endsWith('.'+s));row(list,s,t?'Открыт':'Автоматический запуск',...(t?[btn('Правила',()=>go(t,'settings'))]:[]));
-    }};f.oninput();
-  }
+  if(current===5)sites71();
+  if(current===9)versions71();
   if(current===6)profilesView();
   if(current===7){
     const c=card('Снимок страницы для разработчика','В снимок входят только типы элементов, размеры, счётчики и причины пропуска. Просмотрите JSON перед сохранением. Отправка отсутствует.');
-    for(const t of tabs)row(c,t.host,'Вкладка '+t.id,btn('Диагностика',()=>go(t,'diagnostics')),btn('Просмотреть снимок',async()=>{
+    for(const t of tabs)row(c,t.host,'Вкладка '+t.id,btn('Диагностика',()=>go(t,'diagnostics')),btn('Плееры',async()=>{
+      const p=await message(t,'players71');modal('Диагностика плееров');
+      for(const [title,n] of [['Видео',p.total],['Прямые файлы',p.direct],['Поддерживаемые адреса HLS / DASH',p.streams],['Локальные blob',p.blob],['Встроенные фреймы',p.frames]])row(body,title,String(n));
+      body.append(el('p','Проверены первые 100 плееров основной страницы. Для blob нужен доступный источник. Содержимое сторонних фреймов не проверяется.'));
+    }),btn('Просмотреть снимок',async()=>{
       const {data}=await message(t,'snapshot');modal('Снимок страницы');body.append(el('pre',JSON.stringify(data,null,2)),btn('Сохранить JSON',()=>download('ArtSaver-snapshot.json',data),true));
     }));
     if(!tabs.length)c.append(el('div','Нет открытых вкладок с расширением','empty'));
@@ -203,7 +226,7 @@ async function load(){
   const token=++epoch;
   const list=await chrome.tabs.query({});
   const keys=chrome.storage.local.getKeys?await chrome.storage.local.getKeys():null;
-  const wanted=keys?.filter(k=>/^(?:downloaded_|uas7_(?:job_|config$|visual_))/.test(k))||null;
+  const wanted=keys?.filter(k=>/^(?:downloaded_|uas71_(?:sites|update)$|uas7_(?:job_|config$|visual_))/.test(k))||null;
   const [data,next,running]=await Promise.all([chrome.storage.local.get(wanted),Promise.all(list.map(async t=>{
     try{const info=await message(t,'info');return {...info,id:t.id,windowId:t.windowId}}catch{return null}
   })),chrome.runtime.sendMessage({action:'active7'})]);
@@ -213,6 +236,8 @@ async function load(){
   document.documentElement.classList.toggle('dark',dark);
   document.documentElement.style.setProperty('--accent',config.accent||'#6647e9');
   document.documentElement.style.setProperty('--gap',config.compact?'16px':'24px');
+  Art71.paint(document.documentElement,config);
+  overrides71=data.uas71_sites||{};update71=data.uas71_update||null;
   const pairs=Object.entries(data);
   jobs=pairs.filter(([k,v])=>k.startsWith('uas7_job_')&&Array.isArray(v.left)).map(x=>x[1]).sort((a,b)=>b.updated-a.updated);
   history=pairs.filter(([k,v])=>k.startsWith('downloaded_')&&Array.isArray(v)&&v.length).map(([k,v])=>({site:k.slice(11),count:v.length})).sort((a,b)=>b.count-a.count);

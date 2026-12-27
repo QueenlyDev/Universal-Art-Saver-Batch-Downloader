@@ -24,3 +24,16 @@ output:not(:empty){background:var(--ink);color:var(--card);position:fixed;bottom
 progress{width:100%;height:7px;accent-color:var(--accent)}.empty{padding:23px 0 6px;color:var(--muted);font-size:14px}.good{color:var(--ok)}pre{font:12px/1.5 Consolas,monospace;max-height:52vh;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1020px){.stats{grid-template-columns:1fr 1fr}}
 @media(max-width:800px){aside{position:static;width:100%;padding:16px 14px 0}.brand{font-size:19px}.brand svg{width:30px}nav{display:flex;overflow:auto;margin:10px 0;gap:2px;scroll-padding:8px;scroll-snap-type:x proximity}nav button{scroll-snap-align:start}nav button{min-height:38px;white-space:nowrap;gap:7px;flex:none}nav button svg{flex:none}.foot{display:none}main{margin:0;padding:20px 14px}header{margin-bottom:14px}h1{font-size:25px}:root{--gap:16px}.stats{gap:9px}.stat b{font-size:24px}.row .actions{width:100%}}
+
+:root{scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin}
+section,dialog,.stat{border-radius:var(--corner,18px)}
+section,button{transition:background-color .18s ease,border-color .18s ease}
+.chips71{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+.chips71 button[data-name]::before{content:"";display:inline-block;width:10px;height:10px;background:var(--dot);border-radius:50%;margin-right:7px}
+.chips71 button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.path71{padding:12px;background:var(--soft);border-radius:10px;overflow-wrap:anywhere}
+.live71{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--corner);padding:20px;margin-bottom:20px}
+.live71 span{grid-area:1/2/3/3;background:var(--accent);color:white;padding:10px 14px;border-radius:var(--corner)}
+.dark.palette71 :is(.primary,.live71 span),.live71.dark span{color:#111429}
+dialog .grid{margin:12px 0} .grid input[type=range]{width:100%;accent-color:var(--accent)}
+@media(max-width:550px){.live71{display:flex;flex-wrap:wrap}.chips71{gap:4px}}

@@ -1,3 +1,4 @@
+importScripts('modules/core.js','modules/network.js');
 // [uas-site-repairs-21-72-v1]
 // [uas-site-repairs-v4-downloads]
 // [uas-site-repairs-v3-main]
@@ -40,9 +41,9 @@ chrome.action?.onClicked.addListener(async tab=>{
     const [check]=await chrome.scripting.executeScript({target,func:()=>{
       if(!/^https?:$/.test(location.protocol))return false;
       if(globalThis.__uasOpen){globalThis.__uasOpen();return false;}
-      globalThis.__uasUniversal=true;return true;
+      globalThis.__uasUniversal=!globalThis.__uasDisabled71;globalThis.__uasManual71=true;return true;
     }});
-    if(check?.result)await chrome.scripting.executeScript({target,files:['content.js']});
+    if(check?.result)await chrome.scripting.executeScript({target,files:["modules/core.js", "modules/publications.js", "content.js"]});
   }catch{}
 });
 function safePart6(input,fallback){
@@ -65,7 +66,7 @@ function outputPath6(options,item,name,index,site,folder,inside=false){
 }
 function summary6(item,name,index){
   const data=item.output||{};
-  return {index:index+1,file:name,author:data.author||'',tags:data.tags||'',type:item.animation||(/\.gif$/i.test(name)?'GIF':item.kind||'image')};
+  return {index:index+1,file:name,author:data.author||'',tags:data.tags||'',resolution:data.resolution||undefined,page:data.page||undefined,type:item.animation||(/\.gif$/i.test(name)?'GIF':item.kind||'image')};
 }
 async function writeSummary6(site,folder,entries){
   if(!entries.length)return;
@@ -76,6 +77,7 @@ async function writeSummary6(site,folder,entries){
 function animation6(a){
   const d=new DataView(a.buffer,a.byteOffset,a.byteLength);
   const png=a[0]===137&&a[1]===80,webp=uasBytesAscii(a,8,4)==='WEBP';
+  if(a.length>=16&&uasBytesAscii(a,4,4)==='ftyp'&&uasBytesAscii(a,8,4)==='avis')return {animation:'AVIF'};
   if(!png&&!webp)return {};
   let offset=png?8:12,sec=0,frames=0;
   while(offset+8<=a.length){
@@ -103,7 +105,9 @@ async function openReceipt7(job,request,sender){
   if(!/^[a-f0-9-]{36}$/.test(id)||running7.has(id))throw Error('busy');
   running7.set(id,job);
   job.id=id;
-  const host=new URL(sender.url||sender.tab.url).hostname;
+  const page=new URL(sender.url||sender.tab.url);
+  const host=page.hostname;
+  const page71=await keyDigest7(page.href);
   const name='uas7_job_'+id;
   const prev=request.options?.resume7?(await chrome.storage.local.get(name))[name]:null;
   const keys=new Map();
@@ -113,7 +117,7 @@ async function openReceipt7(job,request,sender){
   if(request.options?.resume7&&(!prev||prev.host!==host||prev.site!==request.site||prev.zip!==(request.action==='download_zip_batch')||
     [...keys.values()].some(k=>!prev.left.includes(k))))throw Error('changed');
   const left=new Set(prev?.left||keys.values());
-  const record={id,host,site:request.site,zip:request.action==='download_zip_batch',total:prev?.total||left.size,created:prev?.created||Date.now(),state:'running',tab:sender.tab.id};
+  const record={id,host,page71,site:request.site,zip:request.action==='download_zip_batch',total:prev?.total||left.size,created:prev?.created||Date.now(),state:'running',tab:sender.tab.id};
   const errors=new Set();
   let chain=Promise.resolve();
   job.write=()=>{
@@ -135,8 +139,23 @@ async function openReceipt7(job,request,sender){
   job.status=state=>{record.state=state;job.write().catch(()=>{});};
   await job.write();
 }
+async function refreshSource71(item,tab){
+  if(!tab||item?.output?.pinned||!item?.url?.includes('?'))return;
+  let timer;
+  try{
+    const raw=await Promise.race([chrome.tabs.sendMessage(tab,{action:'source71',key:item.key}),
+      new Promise(resolve=>{timer=setTimeout(resolve,900)})]);
+    if(!raw||raw===item.url)return;
+    const cur=new URL(item.url),u=new URL(raw);
+    if(u.protocol!=='https:'||u.origin!==cur.origin||u.pathname!==cur.pathname||u.username||u.password||!u.search)return;
+    item.url=item.sourceUrl=u.href;
+    item.candidates=[{url:u.href,kind:'primary',priority:600},...(item.candidates||[]).filter(x=>x.url!==cur.href)];
+    galleryJobs.get(tab)?.sources?.set(u.href,item.key);
+  }catch{}finally{clearTimeout(timer)}
+}
 async function launch7(run,request,sender,reply){
-  const tab=sender.tab.id,job={paused:false,cancelled:false};
+  const tab=sender.tab.id,job={paused:false,cancelled:false,list:request.items,next:0,
+    sources:new Map(request.items.flatMap(x=>[x.url,x.sourceUrl,...(x.variants7||[])].filter(Boolean).map(u=>[u,x.key])))};
   galleryJobs.set(tab,job);
   try{
     try{await openReceipt7(job,request,sender);}
@@ -183,6 +202,20 @@ function intact7(buffer,detected){
     return false;
   }
   if(ext==='.png')return a[n-8]===73&&a[n-7]===69&&a[n-6]===78&&a[n-5]===68;
+  if(ext==='.mp4'&&uasBytesAscii(a,4,4)==='ftyp'){
+    const d=new DataView(a.buffer,a.byteOffset,n);
+    let offset=0,media=false,header=false;
+    while(offset+8<=n){
+      let len=d.getUint32(offset),type=uasBytesAscii(a,offset+4,4);
+      if(!len)len=n-offset;
+      else if(len===1){if(offset+16>n||d.getUint32(offset+8))return false;len=d.getUint32(offset+12);}
+      if(len<8||offset+len>n)return false;
+      if(type==='mdat'&&len>8)media=true;
+      if(type==='moov')header=true;
+      offset+=len;
+    }
+    return media&&header&&offset===n;
+  }
   if(ext==='.webp')return new DataView(a.buffer,a.byteOffset).getUint32(4,true)+8<=n;
   if(ext==='.gif')return a[n-1]===59||a[n-1]===0&&a[n-2]===59;
   return true;
@@ -195,7 +228,7 @@ async function bestCandidate7(info,ctx){
     if(!/^https?:\/\//.test(url))continue;
     const result=await uasFetchImageBufferV2(url,ctx.referer,null,'image');
     if(!result?.buffer)continue;
-    if(/gif/i.test(result.detectedMime))return result;
+    if(/gif/i.test(result.detectedMime)||animation6(new Uint8Array(result.buffer)).animation)return result;
     let bitmap;
     try{
       bitmap=await createImageBitmap(new Blob([result.buffer],{type:result.detectedMime}));
@@ -282,7 +315,7 @@ async function inspectGalleryFile({src,kind}) {
     const response=await fetch(u.href,{method:image?'GET':'HEAD',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(9000)});
     if(!response.ok||! /^(image|video|audio)\//i.test(response.headers.get('Content-Type')||'')) {
       await response.body?.cancel();
-      if(response.status===404||response.status===410)return {unavailable:true,http:response.status};
+      if(!response.ok)return {unavailable:true,http:response.status};
       return result;
     }
     result.unavailable=false;result.http=0;
@@ -303,7 +336,7 @@ async function inspectGalleryFile({src,kind}) {
     result.bytes=bytes;
     const blob=new Blob(chunks,{type:response.headers.get('Content-Type')});
     if(/gif/i.test(blob.type))result.sec=gifSeconds(new Uint8Array(await blob.arrayBuffer()));
-    if(/png|webp/i.test(blob.type))Object.assign(result,animation6(new Uint8Array(await blob.arrayBuffer())));
+    if(/png|webp|avif/i.test(blob.type))Object.assign(result,animation6(new Uint8Array(await blob.arrayBuffer())));
     const bitmap=await createImageBitmap(blob);
     try {
       result.w=bitmap.width; result.h=bitmap.height;
@@ -328,11 +361,11 @@ function isVanlettPlaylist(url) {
   return /^https:\/\/video\.(?:twimg\.com|bsky\.app)\/[^?#]+\.m3u8(?:[?#]|$)/i.test(url || '');
 }
 function streamCheck(ok) {
-  if (!ok) throw new Error('Unsupported or incomplete HLS stream');
+  if (!ok) throw new Error('Unsupported or incomplete HLS / DASH stream');
 }
 function streamUrl(raw, parent) {
   const u = new URL(raw, parent);
-  streamCheck(['https://video.twimg.com','https://video.bsky.app'].includes(u.origin)&&(!parent||new URL(parent).origin===u.origin)&&!u.username&&!u.password);
+  streamCheck(Art71.stream(u.origin+'/manifest.m3u8')&&(!parent||new URL(parent).origin===u.origin)&&!u.username&&!u.password);
   return u.href;
 }
 async function streamRead(url, max) {
@@ -369,8 +402,9 @@ function streamAttrs(line) {
   return fields;
 }
 async function streamPlaylist(url, nested=false,cap=0) {
-  streamCheck(isVanlettPlaylist(url));
+  streamCheck(Art71.stream(url));
   const text = new TextDecoder().decode(await streamRead(url, 512*1024));
+  if(/\.mpd$/i.test(new URL(url).pathname))return dash71(text,url,cap);
   const lines = text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   streamCheck(lines[0]==='#EXTM3U');
   const variants = [], audio = [], parts = [];
@@ -500,6 +534,7 @@ async function downloadVanlettPlaylist(url,ctx){
   const parts=video.parts.concat((video.sound?.parts||[]).map(p=>({...p,sound:true}))).sort((a,b)=>a.time-b.time);
   for(const p of parts){
     const bytes=await get(p.url);
+    transfer71(url,100*1024*1024-budget,0);
     if(!video.init){
       streamCheck(tsPackets(bytes));
       chunks.push(bytes);
@@ -532,6 +567,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     ugoira7(request).then(()=>sendResponse({ok:true}),()=>sendResponse({ok:false}));return true;
   }
   if(request.action==='center7'){chrome.runtime.openOptionsPage().then(()=>sendResponse(true),()=>sendResponse(false));return true;}
+  if(request.action==='interrupted71'&&sender.tab?.id&&sender.url){
+    (async()=>{
+      const page=new URL(sender.url),page71=await keyDigest7(page.href);
+      const keys=(await chrome.storage.local.getKeys()).filter(k=>k.startsWith('uas7_job_'));
+      const list=Object.values(await chrome.storage.local.get(keys));
+      return list.filter(x=>x?.page71===page71&&x.host===page.hostname&&x.state==='running'&&!running7.has(x.id));
+    })().then(sendResponse,()=>sendResponse([]));
+    return true;
+  }
   if(request.action==='active7' && sender.url===chrome.runtime.getURL('center.html')){
     sendResponse([...running7.keys()]);return;
   }
@@ -4803,7 +4847,10 @@ async function handleZipBatchDownload({ items, folderName, saveToHistory, allowF
   for (let i = 0; i < list.length; i++) {
     if(!await galleryCheckpoint(tabId)) break;
 
+    const job71=galleryJobs.get(tabId);
+    if(job71)job71.next=i+1;
     const item = list[i] || {};
+    await refreshSource71(item,tabId);
     const zipKey = String(item.key || '');
     uasSetDownloadState(zipKey, 'queued', { site, current: i + 1, total: list.length, tabId });
     uasSetDownloadState(zipKey, 'resolving', { site, current: i + 1, total: list.length, tabId });
@@ -4821,7 +4868,7 @@ async function handleZipBatchDownload({ items, folderName, saveToHistory, allowF
     const candidates = info.candidates.filter(c => uasCandidateAllowed(c, allowFallback)).map(c => c.url);
 
     let fetched = null;
-    if(options.quality==='strict'||item.output?.pinned){
+    if(!Art71.stream(url)&&(options.quality==='strict'||item.output?.pinned)){
       const exact=await uasResolveCandidateChain({...info,candidates:[{url,kind:'primary'}]},{allowFallback:false});
       if(exact?.buffer)fetched={...exact,ok:true};
     }else     if (site === 'ehentai') {
@@ -4840,7 +4887,7 @@ async function handleZipBatchDownload({ items, folderName, saveToHistory, allowF
       });
       if (media?.buffer) fetched = { ...media, ok:true };
       if (media?.directDownload && media.finalUrl) candidates.unshift(media.finalUrl);
-      if (!fetched && !((site==='vanlett'||site==='bluesky')&&isVanlettPlaylist(url))) for (const candidate of new Set(candidates)) {
+      if (!fetched && !Art71.stream(url)) for (const candidate of new Set(candidates)) {
         const probe = await uasFetchZipBytesWithRetry(tabId, candidate, 2);
         if (!probe?.ok) { fetched = probe; continue; }
         const validation = uasValidateMediaBuffer(probe.buffer, { contentType: probe.contentType || '', url: probe.finalUrl || candidate, expectedKind: String(item.kind || (item.isVideo ? 'video' : item.isAudio ? 'audio' : 'image')) });
@@ -5109,6 +5156,10 @@ async function uasResolveCandidateChain(info, ctx = {}) {
 }
 
 async function uasResolveAdapterPipeline(info, adapter, ctx = {}) {
+  if(Art71.stream(info.url)){
+    try{return await uasNormalizeResolverResult(info,await downloadVanlettPlaylist(info.url,ctx),ctx);}
+    catch{return null;}
+  }
   if(info.variants7?.length){
     const best=await bestCandidate7(info,ctx);
     if(best)return uasNormalizeResolverResult(info,best,ctx);
@@ -5369,6 +5420,7 @@ async function uasRecordBatchHistory(site, entries, fallbackSet = new Set()) {
           ...(historyMeta[key] && typeof historyMeta[key] === 'object' ? historyMeta[key] : {}),
           key,
           url: entry.url || '',
+          contentHash: entry.contentHash || '',
           filename: entry.name || entry.filename || '',
           date: entry.date || new Date().toISOString(),
           sourceUrl: entry.sourceUrl || '',
@@ -5636,7 +5688,7 @@ async function uasFetchImageBufferV2(url, customReferer = null, customHeaders = 
     const res = await uasFetchWithRetry(url, { bodyTimeoutMs:120000, referer: customReferer || undefined, headers: customHeaders || undefined });
     if (!res?.ok) return null;
     const contentType = String(res.headers.get('content-type') || '').toLowerCase();
-    const buffer = await res.arrayBuffer();
+    const buffer = await readFile71(res,url,customReferer,customHeaders);
     if (!buffer || buffer.byteLength <= 32) return null;
     const validation = uasValidateMediaBuffer(buffer, { contentType, url: res.url || url, expectedKind: expectedKind || '' });
     const length=Number(res.headers.get('content-length'));
@@ -6476,6 +6528,7 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
   let cursor=0;
   const inflight=new Map(),reports=[];
   async function processOne(i){
+    await refreshSource71(items[i],tabId);
     const { key, url, previewUrl, isVideo } = items[i];
 
     if (tabId) {
@@ -6514,7 +6567,7 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
     uasSetDownloadState(key, 'queued', { site, current: i + 1, total: items.length, tabId });
     uasSetDownloadState(key, 'resolving', { site, current: i + 1, total: items.length, tabId });
     try {
-      imageResult = (options.quality==='strict'||items[i].output?.pinned)?
+      imageResult = !Art71.stream(url)&&(options.quality==='strict'||items[i].output?.pinned)?
         await uasResolveCandidateChain({...mediaInfo,candidates:[{url,kind:'primary'}]},{allowFallback:false}):
         await uasResolveAdapterPipeline(mediaInfo, adapter, {
         maxHeight:options.maxHeight,allowFallback,
@@ -6688,10 +6741,14 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
     }
 
   }
-  async function worker(){
+  async function worker(slot){
     while(cursor<items.length){
+      if(slot>0&&URL.canParse(items[cursor]?.url)&&slowHosts6.get(new URL(items[cursor].url).hostname)>Date.now()){
+        await uasSleep(500);continue;
+      }
       if(!await galleryCheckpoint(tabId)||cursor>=items.length)break;
       const i=cursor++;
+      const job71=galleryJobs.get(tabId);if(job71)job71.next=cursor;
       try{await processOne(i);}
       catch{uasSetDownloadState(items[i].key,'failed',{site,tabId,error:'download-failed'});}
       finally{
@@ -6702,7 +6759,7 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
     }
   }
   const workers=Math.min(4,Math.max(1,Number(options.workers)|0),items.length);
-  await Promise.all(Array.from({length:workers},worker));
+  await Promise.all(Array.from({length:workers},(_,slot)=>worker(slot)));
   if(options.sidecar&&reports.length)await writeSummary6(site,folderName,reports.sort((a,b)=>a.index-b.index)).catch(()=>{});
   if (saveToHistory) {
 
