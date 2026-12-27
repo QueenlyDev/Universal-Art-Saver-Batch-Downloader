@@ -16,6 +16,7 @@ files = [
     'manifest.json', 'content.js', 'background.js', 'telegram.js',
     'center.html', 'center.css', 'center.js', 'modules/core.js',
     'modules/desk.js', 'modules/network.js', 'modules/publications.js', 'modules/catalog.js',
+    'modules/sources.js', 'modules/discovery.js',
     'README.md', 'CHANGELOG.md', 'LICENSE', 'ArtSaver-Convert-7.py'
 ]
 for key in (manifest['options_page'], manifest['background']['service_worker']):

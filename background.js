@@ -43,7 +43,7 @@ chrome.action?.onClicked.addListener(async tab=>{
       if(globalThis.__uasOpen){globalThis.__uasOpen();return false;}
       globalThis.__uasUniversal=!globalThis.__uasDisabled71;globalThis.__uasManual71=true;return true;
     }});
-    if(check?.result)await chrome.scripting.executeScript({target,files:["modules/core.js", "modules/publications.js", "modules/catalog.js", "content.js"]});
+    if(check?.result)await chrome.scripting.executeScript({target,files:["modules/core.js", "modules/publications.js", "modules/catalog.js", "modules/sources.js", "modules/discovery.js", "content.js"]});
   }catch{}
 });
 function safePart6(input,fallback){
@@ -4947,14 +4947,14 @@ async function handleZipBatchDownload({ items, folderName, saveToHistory, allowF
       name,
       bytes,
       key,
-      url: fetched.finalUrl || url,
+      url: site==='deviantart'?'':fetched.finalUrl || url,
       kind: fetched.detectedKind || String(item.kind || 'image'),
       mime: fetched.detectedMime || fetched.contentType || '',
       ext: fetched.detectedExt || '',
       adapter: uasGetSiteAdapter(site).id,
-      candidates: Array.isArray(item.candidates) ? item.candidates : [],
-      candidatesUsed: fetched.candidatesUsed || [fetched.finalUrl || url],
-      sourceUrl: item.sourceUrl || url,
+      candidates: site==='deviantart'?[]:Array.isArray(item.candidates) ? item.candidates : [],
+      candidatesUsed: site==='deviantart'?[]:fetched.candidatesUsed || [fetched.finalUrl || url],
+      sourceUrl: site==='deviantart'?'':item.sourceUrl || url,
       pageUrl: item.pageUrl || '',
       identity: zipIdentityInfo.identity,
       contentHash: zipIdentityInfo.contentHash,
@@ -5295,7 +5295,7 @@ function uasSetDownloadState(key, state, details = {}) {
     current: Number(details.current || 0),
     total: Number(details.total || 0),
     identity: String(details.identity || ''),
-    url: String(details.url || ''),
+    url: details.site==='deviantart'?'':String(details.url || ''),
     error: String(details.error || ''),
     detail: String(details.detail || ''),
     timestamp: new Date().toISOString()
@@ -6694,7 +6694,7 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
           await save(downloadTargetUrl, imageResult.headers);
         }
       } catch (error) {
-        if (imageResult.assembled || error.started || /cancel/i.test(error.message)) throw error;
+        if (site==='deviantart'||imageResult.assembled || error.started || /cancel/i.test(error.message)) throw error;
         if (buffered) await save(downloadTargetUrl);
         else if (site === 'poipiku') {
           const fallback = await fetchImageBuffer(downloadTargetUrl,'https://poipiku.com/');
@@ -6728,6 +6728,7 @@ async function handleBatchDownload({ items, folderName, saveToHistory, allowFall
         contentHash: identityInfo.contentHash,
         normalizedUrl: identityInfo.normalizedUrl
       };
+      if(site==='deviantart')Object.assign(historyMeta,{url:'',sourceUrl:'',candidates:[],candidatesUsed:[],normalizedUrl:''});
       await uasUpsertMediaIndex({ ...historyMeta, identity: identityInfo.identity, downloaded: true, site, key });
       if (saveToHistory) {
         downloadedSet.add(key);

@@ -1,6 +1,6 @@
 """Offline extension smoke tests. No real account, post, or media is required."""
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import tempfile, os, zipfile, json
 repo=Path(__file__).resolve().parent.parent
 out=Path(os.environ.get('ART_TEST_OUTPUT',tempfile.gettempdir()))
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     click('Сайты')
     hub.locator('input[type=search]').fill('nijiimg')
     click('Проверить')
-    assert 'Фото 5' in hub.locator('.row .sub').first.inner_text()
+    expect(hub.locator('.row .sub').first).to_contain_text('Фото 5')
     click('Настроить')
     hub.locator('dialog select').nth(1).select_option('360')
     click('Сохранить правила')

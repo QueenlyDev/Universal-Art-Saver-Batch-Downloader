@@ -34,6 +34,7 @@ const nav=[
  ['Диагностика','M2 12h5l3-8 4 16 3-8h5'],
  ['Настройки','M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0']
 , ['Обновления','M12 3v12m-5-5 5 5 5-5M3 17v4h18v-4']
+, ['Источники','M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M7 10h6M10 7v6']
 ];
 let current=0,config={},tabs=[],jobs=[],history=[],active=[],sites=[],duplicates=[],epoch=0;
 const date=v=>new Date(v).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -208,6 +209,7 @@ function draw(){
   }
   if(current===5)sites71();
   if(current===9)versions71();
+  if(current===10)sources72().catch(()=>note('Не удалось открыть избранное'));
   if(current===6)profilesView();
   if(current===7){
     const c=card('Снимок страницы для разработчика','В снимок входят только типы элементов, размеры, счётчики и причины пропуска. Просмотрите JSON перед сохранением. Отправка отсутствует.');
@@ -263,3 +265,54 @@ $('#refresh').onclick=load;
 window.addEventListener('focus',()=>{if(current<5&&!dlg.open)load()});
 setInterval(()=>{if(!document.hidden&&!dlg.open&&current<=2&&!document.activeElement?.matches('input,select')&&(!document.activeElement?.closest('#page')||current===2))load()},6000);
 load().catch(()=>note('Не удалось прочитать данные расширения'));
+
+async function sources72(){
+  const S=globalThis.ArtSources72,key='uas72_searches';
+  const main=card('Поиск по источникам','12 booru и 3 арт-площадки. Запрос отправляется выбранному сайту только при открытии. Некоторые сайты содержат материалы 18+.');
+  const fields=grid(main);
+  const source=field(fields,'Источник',S.list[0].id,'text',S.list.map(s=>[s.id,s.name+(s.id==='tbib'?' · доступ не подтверждён':s.trial?' · тест':'')]));
+  const query=field(fields,'Запрос','','search');
+  query.maxLength=180;query.placeholder='landscape sky -rain';
+  const help=el('p'),actions=el('div','','actions');
+  const currentSite=()=>S.list.find(s=>s.id===source.value);
+  const launch=(site,q)=>chrome.tabs.create({url:S.search(site,q)});
+  const open=btn('Открыть поиск',()=>launch(currentSite(),query.value),true);
+  const saved=card('Избранные запросы','Сохраняются в этом браузере. Чтобы изменить запрос, выберите «Подставить» и сохраните новый вариант.');
+  function update(){
+    const site=currentSite(),local=site.engine==='art';
+    query.placeholder=site.engine==='anime'?'blue sky':'landscape sky -rain';
+    open.textContent=local?'Открыть каталог':'Открыть поиск';
+    query.disabled=local;
+    save.disabled=local;
+    help.textContent=(local?'Поиск по URL ещё не проверен. Задайте запрос на самом сайте. ':site.engine==='anime'?'Введите один тег. Внутри него можно использовать пробелы. ':site.engine==='da'?'Доступные ссылки Download действуют ограниченное время. ':'Для нескольких тегов используйте пробелы, внутри тега — подчёркивания. ')+
+      (site.trial?'Тестовая поддержка. ':'')+'В галерее можно отобрать найденные файлы по тегам и рейтингу.';
+  }
+  async function read(){
+    const data=(await chrome.storage.local.get(key))[key];
+    return Array.isArray(data)?data.filter(v=>v&&S.list.some(s=>s.id===v.id)&&typeof v.q==='string'&&v.q.length<=180):[];
+  }
+  async function show(){
+    const data=await read();
+    if(!saved.isConnected)return;
+    saved.querySelectorAll('.row,.no72').forEach(n=>n.remove());
+    if(!data.length)saved.append(el('p','Здесь появятся сохранённые запросы.','no72'));
+    for(const {id,q} of data){
+      const site=S.list.find(s=>s.id===id);
+      row(saved,q,site.name,btn('Открыть',()=>launch(site,q)),btn('Подставить',()=>{
+        source.value=id;query.value=q;update();query.focus();
+      }),btn('Убрать',async()=>{
+        await chrome.storage.local.set({[key]:(await read()).filter(v=>v.id!==id||v.q!==q)});await show();
+      }));
+    }
+  }
+  const save=btn('В избранное',async()=>{
+    const q=query.value.trim().replace(/\s+/g,' '),id=source.value;
+    if(!q)return note('Введите запрос');
+    const data=await read();
+    if(data.some(v=>v.id===id&&v.q===q))return note('Уже в избранном');
+    await chrome.storage.local.set({[key]:[{id,q},...data]});await show();note('Сохранено');
+  });
+  source.onchange=update;query.onkeydown=e=>{if(e.key==='Enter')open.click()};
+  actions.append(open,save);main.append(help,actions);update();
+  await show();
+}
