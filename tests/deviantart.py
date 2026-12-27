@@ -1,5 +1,4 @@
 """Offline checks for per-work permission, delayed controls and original-only downloads."""
-import base64
 import json
 import os
 import tempfile
@@ -60,7 +59,7 @@ with tempfile.TemporaryDirectory(dir=out) as folder, sync_playwright() as pw:
         if(url.pathname.includes('/17/'))return new Response('<html>Login</html>',{headers:{'Content-Type':'text/html'}});
         return new Response(data,{headers:{'Content-Type':'image/png'}});
       };
-      return btoa(String.fromCharCode(...data));
+      return Array.from(data);
     }""")
     p=ctx.pages[0]
     found=p.locator('#found')
@@ -113,7 +112,7 @@ with tempfile.TemporaryDirectory(dir=out) as folder, sync_playwright() as pw:
                 history,=[b for b in payloads if b.startswith(b'# ')]
                 assert b'KEY | FILENAME | DATE | URL' in history
                 assert b'987654321' not in history
-            assert data==base64.b64decode(sample)
+            assert data==bytes(sample)
         assert sw.evaluate("async()=>!JSON.stringify(await chrome.storage.local.get(null)).includes('987654321')")
     ctx.close()
 print('PASS DeviantArt permissions, identity, delayed button, regular and ZIP bytes, HTML rejection and storage')
